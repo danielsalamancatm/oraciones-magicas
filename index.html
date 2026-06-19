@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Arma la Oración - Master 20</title>
+    <style>
+        body { font-family: 'Comic Sans MS', sans-serif; background-color: #e0f7fa; text-align: center; padding: 20px; color: #333; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .drop-zone { min-height: 80px; border: 3px dashed #00bcd4; border-radius: 15px; margin: 20px 0; padding: 15px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; background-color: #f1fbfc; }
+        .word-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0; }
+        .word { background-color: #ffca28; padding: 10px 20px; font-size: 20px; border-radius: 10px; cursor: pointer; border: 2px solid #ffb300; transition: transform 0.1s; }
+        .success-msg { font-size: 28px; color: #2e7d32; font-weight: bold; margin: 15px 0; }
+        .error-shake { animation: shake 0.3s; border-color: red !important; }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-10px);} 75% {transform: translateX(10px);} }
+        .btn { padding: 12px 25px; font-size: 18px; border-radius: 10px; border: none; cursor: pointer; background: #2196f3; color: white; margin: 5px; }
+        .btn-help { background: #4caf50; }
+        .btn-help:disabled { background: #a5d6a7; cursor: not-allowed; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+
+    <div class="container" id="gameZone">
+        <h1 id="header">✨ ¡Arma la Oración! ✨</h1>
+        <div id="progress">Oración 1 de 20</div>
+        <div id="stats">Errores: 0 | Ayudas usadas: 0</div>
+       
+        <button class="btn btn-help" onclick="showHint()">👀 Ver Ayuda</button>
+        <div id="hintText" style="color:#00838f; display:none; margin:10px; font-weight:bold;"></div>
+
+
+        <div id="answerZone" class="drop-zone"></div>
+        <div id="wordBank" class="word-bank"></div>
+       
+        <div id="successView" style="display:none;">
+            <div class="success-msg">✅ ¡Lo hiciste muy bien!</div>
+            <button id="btnNext" class="btn" onclick="loadNext()">Siguiente Oración ➡️</button>
+        </div>
+    </div>
+
+
+    <div class="container" id="summary" style="display:none;">
+        <h1>📊 Tu Resumen Final</h1>
+        <div id="reportText"></div>
+        <button class="btn" onclick="location.reload()">Jugar de nuevo</button>
+    </div>
+
+
+    <script>
+        // Lista de 20 oraciones
+        const sentences = [
+            "Lupe ama a Lola", "Lola es su paloma", "Mamá usa la lupa",
+            "La lupa de Lupe", "Naomi ama a mamá", "Una mano pasa a la nena",
+            "Naomi ama a papá", "Papá anula a su mono de la nena", "Tino toma su té",
+            "Toma té con papá", "Tino tiene una lata", "Lata con mate y té",
+            "Dámaso pide el dado", "Delia le da su dado", "Adela pide su moneda",
+            "Dámaso tiene esa moneda", "La rana rosa usa su ropa", "Ramiro se asusta de la rana",
+            "La rana tiene su arete", "El arete es rosado puro"
+        ];
+
+
+        let currentIndex = 0, errors = 0, helpsUsed = 0, selectedWords = [], startTime = new Date();
+
+
+        function loadSentence() {
+            selectedWords = [];
+            document.getElementById('answerZone').innerHTML = '';
+            document.getElementById('wordBank').innerHTML = '';
+            document.getElementById('successView').style.display = 'none';
+            document.getElementById('hintText').style.display = 'none';
+            document.getElementById('progress').textContent = `Oración ${currentIndex + 1} de ${sentences.length}`;
+           
+            const helpBtn = document.querySelector('.btn-help');
+            helpBtn.disabled = false;
+           
+            const words = sentences[currentIndex].split(' ');
+            const shuffled = [...words].sort(() => Math.random() - 0.5);
+
+
+            shuffled.forEach(word => {
+                const el = document.createElement('div');
+                el.className = 'word';
+                el.textContent = word;
+                el.onclick = () => validateSelection(el, word);
+                document.getElementById('wordBank').appendChild(el);
+            });
+        }
+
+
+        function validateSelection(el, word) {
+            const targetWords = sentences[currentIndex].split(' ');
+           
+            // Validar mayúscula inicial
+            if (selectedWords.length === 0 && word !== word.charAt(0).toUpperCase() + word.slice(1)) {
+                triggerError(el);
+                return;
+            }
+
+
+            // Validar orden
+            if (word === targetWords[selectedWords.length]) {
+                selectedWords.push(word);
+                document.getElementById('answerZone').appendChild(el);
+                el.onclick = null;
+                if (selectedWords.length === targetWords.length) document.getElementById('successView').style.display = 'block';
+            } else {
+                triggerError(el);
+            }
+        }
+
+
+        function triggerError(el) {
+            errors++;
+            document.getElementById('stats').textContent = `Errores: ${errors} | Ayudas usadas: ${helpsUsed}`;
+            el.classList.add('error-shake');
+            setTimeout(() => el.classList.remove('error-shake'), 500);
+        }
+
+
+        function showHint() {
+            helpsUsed++;
+            document.getElementById('stats').textContent = `Errores: ${errors} | Ayudas usadas: ${helpsUsed}`;
+            const hint = document.getElementById('hintText');
+            hint.textContent = "Pista: " + sentences[currentIndex];
+            hint.style.display = 'block';
+            document.querySelector('.btn-help').disabled = true;
+        }
+
+
+        function loadNext() {
+            currentIndex++;
+            (currentIndex < sentences.length) ? loadSentence() : showSummary();
+        }
+
+
+        function showSummary() {
+            const timeTaken = Math.round((new Date() - startTime) / 1000);
+            document.getElementById('gameZone').style.display = 'none';
+            document.getElementById('summary').style.display = 'block';
+            document.getElementById('reportText').innerHTML = `
+                <p>¡Has completado las 20 oraciones!</p>
+                <p><b>Tiempo total:</b> ${timeTaken} segundos</p>
+                <p><b>Errores cometidos:</b> ${errors}</p>
+                <p><b>Ayudas utilizadas:</b> ${helpsUsed}</p>
+            `;
+        }
+
+
+        loadSentence();
+    </script>
+</body>
+</html>
+
